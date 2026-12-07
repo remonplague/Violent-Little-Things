@@ -4412,4 +4412,5 @@ li.vl-cx-post td.right{min-width:0; max-width:100%}
 
 /* sottotitolo della discussione: ForumFree lo mette in linea (display:contents) */
 .mback_center .mtitle h2.mdesc{display:block !important; margin:8px auto 0; text-align:center; font:italic 16px/1.4 var(--f-quote, "Crimson Pro", serif); letter-spacing:0; text-transform:none; color:var(--muted)}
+.mback_center .mtitle h2.mdesc::before{content:none !important}
 
