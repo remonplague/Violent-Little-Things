@@ -4404,3 +4404,9 @@ html.wg-light .vl-cx-raw .code, html.wg-light .vl-cx-raw pre{background:#1a1a1e!
 /* la descrizione della discussione va a capo, sotto il titolo */
 #topic .av-thead .mtitle .desc, #topic .av-thead .mtitle span.desc, #topic .av-thead .mtitle small{display:block!important; margin-top:8px}
 
+/* il capitolo non deve allargare la tabella del messaggio */
+li.vl-cx-post table{table-layout:fixed; width:100% !important; max-width:100%}
+li.vl-cx-post td.right{min-width:0; max-width:100%}
+.vl-cx-wrap,.vl-cx-main,.vl-cx-sec{min-width:0; max-width:100%}
+.vl-cx-sec p,.vl-cx-sec li{overflow-wrap:anywhere}
+
