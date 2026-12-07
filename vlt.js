@@ -10084,3 +10084,17 @@ var WG_CONFIG = {
   });
   setTimeout(run, 1500);
 })();
+
+/* sottotitolo della discussione: ForumFree lo fa cominciare con ", " */
+(function () {
+  function fix() {
+    var hs = document.querySelectorAll(".mtitle h2.mdesc");
+    for (var i = 0; i < hs.length; i++) {
+      var n = hs[i].firstChild;
+      while (n && n.nodeType === 3 && !n.nodeValue.trim()) n = n.nextSibling;
+      if (n && n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/^\s*,\s*/, "");
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fix);
+  else fix();
+})();

@@ -4355,7 +4355,7 @@ li.post.vl-cx-post td.right{padding:0!important}
 .vl-cx-list{margin:4px 0 14px; padding:0; list-style:none; display:flex; flex-direction:column; gap:8px}
 .vl-cx-list li{position:relative; margin:0; padding:0 0 0 24px; font:400 17.5px/1.65 var(--f-quote); color:var(--text)}
 .vl-cx-list li::before{content:''; position:absolute; left:4px; top:.7em; width:7px; height:7px; transform:rotate(45deg); background:var(--ember)}
-.vl-cx-terms{display:grid; grid-template-columns:repeat(auto-fill, minmax(230px,1fr)); gap:10px; margin:6px 0 14px}
+.vl-cx-terms{display:grid; grid-template-columns:repeat(auto-fill, minmax(190px,1fr)); gap:10px; margin:6px 0 14px}
 .vl-cx-term{margin:0!important; padding:14px 16px 13px; border:1px solid var(--line2); border-top:2px solid var(--ember); background:var(--panel2); transition:transform .3s, border-color .3s}
 .vl-cx-term:hover{transform:translateY(-2px); border-color:var(--line3)}
 .vl-cx-term b{display:block; margin:0 0 6px; font:700 21px/1.1 var(--f-display); color:var(--text-strong)}
@@ -4409,4 +4409,7 @@ li.vl-cx-post table{table-layout:fixed; width:100% !important; max-width:100%}
 li.vl-cx-post td.right{min-width:0; max-width:100%}
 .vl-cx-wrap,.vl-cx-main,.vl-cx-sec{min-width:0; max-width:100%}
 .vl-cx-sec p,.vl-cx-sec li{overflow-wrap:anywhere}
+
+/* sottotitolo della discussione: ForumFree lo mette in linea (display:contents) */
+.mback_center .mtitle h2.mdesc{display:block !important; margin:8px auto 0; text-align:center; font:italic 16px/1.4 var(--f-quote, "Crimson Pro", serif); letter-spacing:0; text-transform:none; color:var(--muted)}
 
