@@ -192,7 +192,7 @@ var WG_CONFIG = {
   title: "Violent Little Things",
   absenceTopic: "",
   minChars: 0,
-  tagline: "Navarre · anno 627 dopo l’Unificazione",
+  tagline: "Navarre · alla vigilia della ribellione",
   banner: "",
   banners: [],
   nav: [
@@ -236,6 +236,20 @@ var WG_CONFIG = {
     wing: "M2 18c3-8 8-12 15-13 2 0 4 .5 5 1-3 1-5 3-6 5 2 0 4 1 5 2-3 0-5 1-7 3 1 1 2 2 2 3-4-1-8-1-14-1z",
     dragon: "M3 15c2-4 5-6 9-6 2-3 5-5 9-5-2 2-3 4-3 6 2 0 3 1 3 2-2 0-3 1-4 2l1 4-3-2-3 3-1-3c-2 1-5 1-8-1z",
     tower: "M7 21V9l-1-1V4h2v2h2V4h4v2h2V4h2v4l-1 1v12M4 21h16M10 21v-4a2 2 0 0 1 4 0v4",
+  },
+  /* il Codice: i capitoli del manuale, in ordine (discussione, titolo, sottotitolo, foto) */
+  codex: {
+    section: "65123419",
+    chapters: [
+      ["81309176", "Regolamento", "Le regole del Parapetto", "1642069526127-75907e007187"],
+      ["81309174", "Ambientazione", "Navarre, le difese, Poromiel e Tyrrendor", "1585245332774-3dd2b177e7fa"],
+      ["81309196", "Cronologia", "Dall’Unificazione alla vigilia della ribellione", "1796247221166-378db5fed8b5"],
+      ["81309172", "Basgiath", "Quadranti, Ali, gradi e l’anno di un cavaliere", "1776174550252-dc2ad2696961"],
+      ["81309171", "Draghi, firme e grifoni", "Le età, i colori, le code, il legame e i doni", "1583316368898-c7b369c31cd0"],
+      ["81309199", "Gli dèi e le casate", "Il pantheon, la corona, le famiglie della saga", "1619904253375-23310eaf449b"],
+      ["81309169", "Senza dadi", "Narrazione, coerenza e fiducia", "1612676756023-0219168b193f"],
+      ["81309170", "Il modello della scheda", "Il fascicolo da copiare, con un clic", "1694080139845-f6096fb56c59"],
+    ],
   },
   hiddenSections: [],
   stripCategories: [],
@@ -9668,4 +9682,414 @@ var WG_CONFIG = {
       } catch (e) {}
     });
   });
+})();
+
+/* =====================================================================
+   VIOLENT LITTLE THINGS - il Codice
+   I capitoli del manuale (le discussioni della sezione Il Codice) diventano pagine
+   di un libro: un nastro di capitoli da far scorrere, la testata con la foto, l'indice
+   che segue la lettura, le parti numerate che compaiono mentre scorri, i termini in
+   schede, gli avvisi in evidenza e il codice da copiare con un clic.
+   Il testo resta un normale messaggio: si modifica come sempre, la grafica fa il resto.
+   ===================================================================== */
+(function () {
+  "use strict";
+  var d = document,
+    H = d.documentElement,
+    B = d.body,
+    C = window.WG_CONFIG || {},
+    X = C.codex || {};
+  if (!B || !X.section) return;
+  var RM = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+  function q(s, r) {
+    return (r || d).querySelector(s);
+  }
+  function qa(s, r) {
+    return Array.prototype.slice.call((r || d).querySelectorAll(s));
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function photo(id, w) {
+    return id ? "https://images.unsplash.com/photo-" + id + "?w=" + (w || 900) + "&q=60&auto=format&fit=crop" : "";
+  }
+  var CH = (X.chapters || []).map(function (c, i) {
+    return { t: String(c[0]), title: c[1], kick: c[2], img: c[3], n: i + 1 };
+  });
+  function tid() {
+    return (location.search.match(/[?&]t=(\d+)/) || [])[1] || "";
+  }
+  function inCodex() {
+    return new RegExp("(^|\\s)f" + X.section + "(\\s|$)").test(B.className);
+  }
+
+  /* ---------- il nastro dei capitoli ---------- */
+  function slider(cur) {
+    if (!CH.length) return "";
+    return (
+      '<nav class="vl-cx-slider" aria-label="Capitoli del Codice"><button type="button" class="vl-cx-arrow is-prev" aria-label="Capitoli precedenti"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="vl-cx-track">' +
+      CH.map(function (c) {
+        return (
+          '<a class="vl-cx-card' + (c.t === cur ? " is-on" : "") + '" href="/?t=' + c.t + '" style="--img:url(\'' + esc(photo(c.img, 500)) + "')\"" + (c.t === cur ? ' aria-current="page"' : "") + '><span class="vl-cx-cn">' + ROMAN[c.n] + "</span><b>" + esc(c.title) + "</b><small>" + esc(c.kick) + "</small></a>"
+        );
+      }).join("") +
+      '</div><button type="button" class="vl-cx-arrow is-next" aria-label="Capitoli successivi"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></nav>'
+    );
+  }
+  function wireSlider(root) {
+    var tr = q(".vl-cx-track", root);
+    if (!tr) return;
+    function by(dir) {
+      tr.scrollBy({ left: dir * Math.max(240, tr.clientWidth * 0.7), behavior: RM ? "auto" : "smooth" });
+    }
+    var p = q(".vl-cx-arrow.is-prev", root),
+      n = q(".vl-cx-arrow.is-next", root);
+    if (p) p.addEventListener("click", function () { by(-1); });
+    if (n) n.addEventListener("click", function () { by(1); });
+    function edges() {
+      if (p) p.disabled = tr.scrollLeft < 4;
+      if (n) n.disabled = tr.scrollLeft + tr.clientWidth > tr.scrollWidth - 4;
+    }
+    tr.addEventListener("scroll", edges, { passive: true });
+    /* si trascina anche con il mouse */
+    var down = false,
+      sx = 0,
+      sl = 0,
+      moved = false;
+    tr.addEventListener("pointerdown", function (e) {
+      if (e.pointerType !== "mouse") return;
+      down = true;
+      moved = false;
+      sx = e.clientX;
+      sl = tr.scrollLeft;
+      tr.classList.add("is-drag");
+    });
+    window.addEventListener("pointermove", function (e) {
+      if (!down) return;
+      var dx = e.clientX - sx;
+      if (Math.abs(dx) > 4) moved = true;
+      tr.scrollLeft = sl - dx;
+    });
+    window.addEventListener("pointerup", function () {
+      down = false;
+      tr.classList.remove("is-drag");
+    });
+    tr.addEventListener(
+      "click",
+      function (e) {
+        if (moved) {
+          e.preventDefault();
+          moved = false;
+        }
+      },
+      true,
+    );
+    var on = q(".vl-cx-card.is-on", tr);
+    if (on) tr.scrollLeft = on.offsetLeft - (tr.clientWidth - on.offsetWidth) / 2;
+    edges();
+  }
+
+  /* ---------- il messaggio diventa capitolo ---------- */
+  function lines(cell) {
+    var out = [],
+      cur = "";
+    function push() {
+      out.push({ h: cur });
+      cur = "";
+    }
+    Array.prototype.slice.call(cell.childNodes).forEach(function (n) {
+      if (n.nodeType === 3) cur += esc(n.nodeValue);
+      else if (n.nodeName === "BR") push();
+      else if (n.nodeType === 1 && /^(DIV|TABLE|PRE|BLOCKQUOTE|UL|OL|P|H\d)$/.test(n.nodeName)) {
+        if (cur.replace(/&nbsp;|\s/g, "")) push();
+        else cur = "";
+        if (n.nodeName === "P") {
+          out.push({ h: n.innerHTML });
+          return;
+        }
+        out.push({ raw: n });
+      } else if (n.nodeType === 1) cur += n.outerHTML;
+    });
+    if (cur) push();
+    return out;
+  }
+  function plain(h) {
+    var t = d.createElement("div");
+    t.innerHTML = h;
+    return (t.textContent || "").replace(/\s+/g, " ").trim();
+  }
+  function build(cell) {
+    var L = lines(cell),
+      secs = [],
+      s = null,
+      intro = { title: "", parts: [] };
+    function part(p) {
+      (s || intro).parts.push(p);
+    }
+    L.forEach(function (l) {
+      if (l.raw) {
+        part({ raw: l.raw });
+        return;
+      }
+      var h = l.h.replace(/^\s+|\s+$/g, ""),
+        t = plain(h);
+      if (!t) {
+        part({ gap: 1 });
+        return;
+      }
+      var hm = h.match(/^<b>([\s\S]+)<\/b>$/i);
+      if (hm && plain(hm[1]) === t && t.length < 70) {
+        s = { title: t, parts: [] };
+        secs.push(s);
+        return;
+      }
+      if (/^(-|•)\s+/.test(t)) {
+        part({ li: h.replace(/^(\s|&nbsp;)*(-|•)\s+/, "") });
+        return;
+      }
+      if (/^(&gt;|>)\s?/.test(h)) {
+        part({ note: h.replace(/^(&gt;|>)\s?/, "") });
+        return;
+      }
+      part({ p: h });
+    });
+    return { intro: intro, secs: secs };
+  }
+  function partsHtml(parts) {
+    var h = "",
+      list = [];
+    function flush() {
+      if (!list.length) return;
+      var terms = list.every(function (x) {
+        return /^<b>[^<]{1,60}<\/b>\s*:/.test(x);
+      });
+      if (terms && list.length > 1)
+        h +=
+          '<div class="vl-cx-terms">' +
+          list
+            .map(function (x) {
+              var m = x.match(/^<b>([^<]+)<\/b>\s*:\s*([\s\S]*)$/);
+              return '<div class="vl-cx-term"><b>' + m[1] + "</b><p>" + m[2] + "</p></div>";
+            })
+            .join("") +
+          "</div>";
+      else
+        h +=
+          '<ul class="vl-cx-list">' +
+          list
+            .map(function (x) {
+              return "<li>" + x + "</li>";
+            })
+            .join("") +
+          "</ul>";
+      list = [];
+    }
+    parts.forEach(function (p) {
+      if (p.li) {
+        list.push(p.li);
+        return;
+      }
+      flush();
+      if (p.gap) return;
+      if (p.note) h += '<p class="vl-cx-note">' + p.note + "</p>";
+      else if (p.p) h += "<p>" + p.p + "</p>";
+      else if (p.raw) {
+        var box = d.createElement("div");
+        box.className = "vl-cx-raw";
+        box.appendChild(p.raw.cloneNode(true));
+        h += box.outerHTML;
+      }
+    });
+    flush();
+    return h;
+  }
+  function chapter() {
+    if (B.id !== "topic" || !inCodex()) return;
+    var li = q(".topic li.post");
+    if (!li || li.classList.contains("vl-cx-post")) return;
+    var cell = q("tr.center > td.right table.color td", li) || q("table.color td", li);
+    if (!cell) return;
+    var me = tid(),
+      c = CH.filter(function (x) {
+        return x.t === me;
+      })[0] || { n: 0, title: "", kick: "", img: "" },
+      title = (q(".av-thead .mtitle h1, .mtitle h1, h1.mtitle") || {}).textContent || c.title || "Il Codice",
+      descEl = q(".av-thead .mtitle .desc, .mtitle span.desc, .mtitle small"),
+      desc = (descEl && descEl.textContent) || c.kick || "";
+    title = String(title).replace(/\s+/g, " ").trim();
+    var doc = build(cell),
+      idx = CH.indexOf(c),
+      prev = idx > 0 ? CH[idx - 1] : null,
+      next = idx >= 0 && idx < CH.length - 1 ? CH[idx + 1] : null;
+    var h = '<div class="vl-cx">' + slider(me);
+    h +=
+      '<header class="vl-cx-hero"' + (c.img ? " style=\"--img:url('" + esc(photo(c.img, 1600)) + "')\"" : "") + '><p class="vl-cx-k"><span>Il Codice</span>' + (c.n ? "<span>Capitolo " + ROMAN[c.n] + " di " + ROMAN[CH.length] + "</span>" : "") + "</p><h2>" + esc(title) + "</h2>" + (desc ? '<p class="vl-cx-d">' + esc(desc) + "</p>" : "") +
+      (doc.secs.length ? '<p class="vl-cx-meta">' + doc.secs.length + (doc.secs.length === 1 ? " parte" : " parti") + " &middot; " + Math.max(1, Math.round(plain(cell.innerHTML).split(" ").length / 200)) + " min di lettura</p>" : "") +
+      "</header>";
+    h += '<div class="vl-cx-body' + (doc.secs.length > 1 ? "" : " no-toc") + '">';
+    if (doc.secs.length > 1)
+      h +=
+        '<aside class="vl-cx-toc"><p>In questo capitolo</p><ol>' +
+        doc.secs
+          .map(function (s, i) {
+            return '<li><a href="#vlcx-' + (i + 1) + '"><span>' + String(i + 1).padStart(2, "0") + "</span>" + esc(s.title) + "</a></li>";
+          })
+          .join("") +
+        "</ol></aside>";
+    h += '<div class="vl-cx-main">';
+    if (doc.intro.parts.length) h += '<section class="vl-cx-sec is-intro">' + partsHtml(doc.intro.parts) + "</section>";
+    doc.secs.forEach(function (s, i) {
+      h += '<section class="vl-cx-sec" id="vlcx-' + (i + 1) + '"><h3><span>&sect; ' + String(i + 1).padStart(2, "0") + "</span>" + esc(s.title) + "</h3>" + partsHtml(s.parts) + "</section>";
+    });
+    if (prev || next)
+      h +=
+        '<footer class="vl-cx-next">' +
+        (prev ? '<a class="is-prev" href="/?t=' + prev.t + '"><small>&larr; Capitolo ' + ROMAN[prev.n] + "</small><b>" + esc(prev.title) + "</b></a>" : "<span></span>") +
+        (next ? '<a class="is-next" href="/?t=' + next.t + '"><small>Capitolo ' + ROMAN[next.n] + " &rarr;</small><b>" + esc(next.title) + "</b></a>" : "<span></span>") +
+        "</footer>";
+    h += "</div></div></div>";
+    li.classList.add("vl-cx-post", "al3-is-sheet");
+    var wrap = d.createElement("div");
+    wrap.className = "vl-cx-wrap";
+    wrap.innerHTML = h;
+    var tbl = cell.closest("table.color") || cell;
+    tbl.parentNode.insertBefore(wrap, tbl);
+    tbl.classList.add("al3-hide");
+    tbl.style.display = "none";
+    H.classList.add("vl-cx-on");
+    wireSlider(wrap);
+    wire(wrap);
+  }
+  function wire(root) {
+    /* l'indice: scorrimento morbido e la parte che stai leggendo accesa */
+    var links = qa(".vl-cx-toc a", root);
+    links.forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        var t = q(a.getAttribute("href"), root);
+        if (!t) return;
+        e.preventDefault();
+        t.scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "start" });
+        if (history.replaceState) history.replaceState(null, "", a.getAttribute("href"));
+      });
+    });
+    var secs = qa(".vl-cx-sec", root);
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(
+        function (es) {
+          es.forEach(function (e) {
+            if (e.isIntersecting) e.target.classList.add("is-in");
+          });
+        },
+        { rootMargin: "0px 0px -8% 0px" },
+      );
+      secs.forEach(function (s) {
+        io.observe(s);
+      });
+      var spy = new IntersectionObserver(
+        function (es) {
+          es.forEach(function (e) {
+            if (!e.isIntersecting || !e.target.id) return;
+            links.forEach(function (a) {
+              a.classList.toggle("is-on", a.getAttribute("href") === "#" + e.target.id);
+            });
+          });
+        },
+        { rootMargin: "-30% 0px -60% 0px" },
+      );
+      secs.forEach(function (s) {
+        if (s.id) spy.observe(s);
+      });
+    } else
+      secs.forEach(function (s) {
+        s.classList.add("is-in");
+      });
+    /* il codice si copia con un clic */
+    qa(".vl-cx-raw", root).forEach(function (r) {
+      var src = q(".code, pre, code", r) || r;
+      if (!/\S/.test(src.textContent || "")) return;
+      var b = d.createElement("button");
+      b.type = "button";
+      b.className = "vl-cx-copy";
+      b.textContent = "Copia";
+      b.addEventListener("click", function () {
+        var txt = src.innerText || src.textContent || "";
+        (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject())
+          .then(function () {
+            b.textContent = "Copiato";
+            setTimeout(function () {
+              b.textContent = "Copia";
+            }, 1800);
+          })
+          .catch(function () {
+            var rg = d.createRange();
+            rg.selectNodeContents(src);
+            var sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(rg);
+            b.textContent = "Selezionato: Ctrl+C";
+          });
+      });
+      r.appendChild(b);
+    });
+    /* la barra di lettura, sotto la barra in alto */
+    var bar = q(".vl-cx-read");
+    if (!bar) {
+      bar = d.createElement("div");
+      bar.className = "vl-cx-read";
+      bar.innerHTML = "<i></i>";
+      B.appendChild(bar);
+    }
+    var main = q(".vl-cx-main", root),
+      fill = q("i", bar),
+      tick = 0;
+    function prog() {
+      tick = 0;
+      if (!main) return;
+      var r = main.getBoundingClientRect(),
+        tot = r.height - innerHeight * 0.6,
+        p = tot > 0 ? Math.min(1, Math.max(0, -r.top / tot)) : 1;
+      fill.style.transform = "scaleX(" + p.toFixed(3) + ")";
+      bar.classList.toggle("is-on", r.top < innerHeight * 0.5 && r.bottom > 0);
+    }
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (!tick) tick = requestAnimationFrame(prog);
+      },
+      { passive: true },
+    );
+    prog();
+  }
+
+  /* ---------- la pagina della sezione: il nastro dei capitoli in cima ---------- */
+  function index() {
+    if (B.id !== "forum" || !new RegExp("[?&]f=" + X.section + "(&|$)").test(location.search) || q(".vl-cx-index")) return;
+    var host = q(".forum") || q(".mainbg");
+    if (!host || !CH.length) return;
+    var box = d.createElement("section");
+    box.className = "vl-cx-index";
+    box.innerHTML = '<header><p class="vl-cx-k"><span>Il Codice</span><span>' + CH.length + ' capitoli</span></p><h2>Leggi prima di salire sul Parapetto</h2><p class="vl-cx-d">Fai scorrere i capitoli, o trascinali. Ognuno si apre come una pagina, con l&rsquo;indice che ti segue.</p></header>' + slider("");
+    host.parentNode.insertBefore(box, host);
+    wireSlider(box);
+  }
+  function run() {
+    try {
+      if (window.incBB) window.incBB();
+    } catch (e) {}
+    try {
+      chapter();
+    } catch (e) {}
+    try {
+      index();
+    } catch (e) {}
+  }
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", run);
+  else run();
+  (window.WG_PLUGINS = window.WG_PLUGINS || []).push(function (api) {
+    (api.after = api.after || []).push(run);
+  });
+  setTimeout(run, 1500);
 })();
