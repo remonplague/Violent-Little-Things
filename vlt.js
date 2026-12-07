@@ -3537,7 +3537,7 @@ var WG_CONFIG = {
         '<header class="al-sec-head"><span class="al-kick">Registro di Basgiath</span><h2 class="al-h2">Lo stato del Regno</h2></header>' +
         '<div class="al-reg-grid">' +
         '<div class="al-reg-col"></div>' +
-        '<div class="al-reg-col"><h3 class="al-box-h">Personaggi per casa</h3><div class="al-pop"><p class="al-muted">Censimento in corso…</p></div></div>' +
+        '<div class="al-reg-col"><h3 class="al-box-h">Personaggi per schieramento</h3><div class="al-pop"><p class="al-muted">Censimento in corso…</p></div></div>' +
         '<div class="al-reg-col"><h3 class="al-box-h">Gruppi</h3><div class="al-groups"><p class="al-muted">Caricamento…</p></div></div></div>';
       var old = q("section.wg-stats");
       if (old && old.parentNode) old.parentNode.insertBefore(sec, old);
@@ -3567,21 +3567,7 @@ var WG_CONFIG = {
         box.innerHTML = "";
         return;
       }
-      W.sheetIndex()
-        .then(function (m) {
-          var mids = Object.keys(m || {})
-            .filter(function (k) {
-              return m[k] && m[k].ok;
-            })
-            .slice(0, 80);
-          return Promise.all(
-            mids.map(function (mid) {
-              return W.getChar(mid).catch(function () {
-                return null;
-              });
-            }),
-          );
-        })
+      (window.OLF_PG ? window.OLF_PG.all() : Promise.resolve([]))
         .then(function (chars) {
           var counts = {},
             total = 0;
@@ -9910,8 +9896,13 @@ var WG_CONFIG = {
     if (B.id !== "topic" || !inCodex()) return;
     var li = q(".topic li.post");
     if (!li || li.classList.contains("vl-cx-post")) return;
-    var cell = q("tr.center > td.right table.color td", li) || q("table.color td", li);
-    if (!cell) return;
+    var tbl0 = q("tr.center > td.right table.color", li) || q("table.color", li);
+    if (!tbl0) return;
+    /* la cella con il testo: la piu' lunga (ForumFree a volte ne mette una vuota prima) */
+    var cell = qa("td", tbl0).sort(function (a, b) {
+      return (b.textContent || "").length - (a.textContent || "").length;
+    })[0];
+    if (!cell || !(cell.textContent || "").trim()) return;
     var me = tid(),
       c = CH.filter(function (x) {
         return x.t === me;
@@ -9955,7 +9946,7 @@ var WG_CONFIG = {
     var wrap = d.createElement("div");
     wrap.className = "vl-cx-wrap";
     wrap.innerHTML = h;
-    var tbl = cell.closest("table.color") || cell;
+    var tbl = tbl0;
     tbl.parentNode.insertBefore(wrap, tbl);
     tbl.classList.add("al3-hide");
     tbl.style.display = "none";
